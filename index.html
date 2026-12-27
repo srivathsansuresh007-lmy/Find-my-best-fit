@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Brand size finder</title>
+<meta name="claude:search" content="A mobile-style clothing size app for tops and pants. Enter chest, waist, height and weight, or say which brand and size already fits, choose fitted, regular, relaxed or baggy, and see sizes in 15 popular brands. Search finds other brands, looking online if needed. Navy header, cream page, purple search box and size labels, bottom tabs, saved brands. Also a brand size converter or size guide.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fdf6e6,#0d1530);--ink:light-dark(#14203f,#fdf3dc);--soft:light-dark(#55597a,#bdb9d6);--line:light-dark(#e6dac0,#2a3560);--seg:light-dark(#f3e8cf,#1a2448);--cloth:light-dark(#14234b,#1d2f66);--out:light-dark(#d8cdea,#060a1a);--tape:light-dark(#6a3fbf,#7a4fd0);--on:#fff;--cream:#fdf3dc;--link:light-dark(#5a30ad,#c3a8ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}[hidden]{display:none!important}
+body{margin:0;background:var(--out);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow:hidden}
+h1,h2,h3,.big{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}p{margin:0}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:3px solid #a77bf3;outline-offset:2px}a{color:var(--link)}
+#app{height:100%;max-width:480px;margin:auto;background:var(--bg);display:flex;flex-direction:column;overflow:hidden;position:relative}
+@media(min-width:620px) and (min-height:640px){body{padding:20px}#app{border-radius:28px;box-shadow:0 20px 50px #0a123055}}
+main{flex:1;overflow-y:auto;overscroll-behavior:contain}
+.sg{display:flex;background:var(--seg);border-radius:12px;padding:3px}.sg button{flex:1;min-height:44px;padding:4px 10px;border-radius:10px;font-weight:500;line-height:1.2}
+.sg [aria-pressed=true]{background:var(--bg);font-weight:600;box-shadow:0 1px 4px #0a123033}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><div id="app">
+<main id="main">
+
+<style>
+.hero{background:var(--cloth);color:var(--cream);padding:18px 18px 20px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}.bar h1{font-size:28px}
+.hero .sg{background:#fdf3dc22}.hero .sg [aria-pressed=true]{background:var(--cream);color:#14234b}
+.who{border:1px solid #fdf3dc80;border-radius:22px;min-height:44px;padding:0 16px;font-weight:500}
+.hero h2{font-size:clamp(25px,7vw,30px);margin:18px 0 10px}.hero #fit button{padding:4px}
+#based{color:#d6d3ea;margin:14px 0 8px;font-size:15px}
+.find{position:sticky;top:0;z-index:2;background:var(--bg);padding:14px 18px 10px}.find input{width:100%;height:52px;border:0;border-radius:14px;background:var(--tape);color:var(--on);padding:0 16px;font-weight:600;font-size:18px}.find input::placeholder{color:#e9defc;opacity:1}
+.lh{font-size:24px;padding:8px 18px 6px}.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 18px "Barlow Condensed",sans-serif;flex:none}
+#web{padding:0 18px}#web .box{margin:14px 0}#more{display:flex;flex-wrap:wrap;gap:8px;padding:0 18px}#more h2{width:100%;font-size:24px;margin:22px 0 4px}#more button{min-height:44px;padding:0 16px;border-radius:22px;background:var(--seg);font-weight:500}
+.r{display:flex;align-items:center;border-bottom:1px solid var(--line);padding-right:8px}
+.r>.o{flex:1;display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;text-align:left;padding:12px 4px 12px 18px;min-height:72px}
+.r b{display:block;font-weight:600;font-size:17px}.r small{font-size:14px;color:var(--soft);display:block;line-height:1.3}
+.sz{font-size:28px;min-width:52px;text-align:center;padding:5px 8px;border-radius:10px;background:var(--tape);color:var(--on)}.sz.no{background:var(--seg);color:var(--soft);font-size:17px}
+.ht{width:44px;height:44px;display:grid;place-items:center;flex:none}.ht svg{width:23px;fill:none;stroke:var(--soft);stroke-width:1.8}.ht[aria-pressed=true] svg{fill:var(--link);stroke:var(--link)}
+.ok{font-weight:600;font-size:15px}
+.empty{grid-column:1/-1}.ok{font-weight:600;font-size:15px}
+.empty{padding:36px 24px;text-align:center;color:var(--soft)}.note{padding:16px 18px 26px;color:var(--soft);font-size:14px}
+</style>
+<section id="s-sizes">
+<div class="hero"><div class="bar"><h1>Size finder</h1><button class="who" id="who"></button></div>
+<div class="sg" id="cat"><button data-v="tops">Tops</button><button data-v="pants">Pants</button></div>
+<h2 id="fq"></h2><div class="sg" id="fit"><button data-v="fitted">Fitted</button><button data-v="regular">Regular</button><button data-v="relaxed">Relaxed</button><button data-v="baggy">Baggy</button></div><p id="based"></p><div class="sg" id="mode"><button data-v="measure">My measurements</button><button data-v="known">A size that fits me</button></div></div>
+<div class="find"><input id="q" type="search" placeholder="Search any brand" aria-label="Search any brand" autocomplete="off" enterkeyhint="search"></div>
+<h2 class="lh" id="lh"></h2><div id="list"></div><div id="web"></div><div id="more"></div><p class="note">Fits vary by style, so check the product page before you pay.</p>
+</section>
+
+<style>
+.pg{padding:20px 18px 30px;display:grid;gap:18px}.pg h1{font-size:34px}.pg h2{font-size:25px}.pg>p,.sub{color:var(--soft)}
+.fr{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:14px}.fr label,.fr .lb{font-weight:600;font-size:17px}
+.st{display:flex;align-items:center;gap:6px}.st button{width:44px;height:44px;border-radius:50%;background:var(--seg);font-size:24px;line-height:1}
+.st input{width:74px;height:46px;border:0;border-radius:10px;background:none;text-align:center;font:700 30px "Barlow Condensed",sans-serif;-moz-appearance:textfield}.st input::-webkit-inner-spin-button{display:none}.st span{width:22px;color:var(--soft)}
+.st .ft{width:44px}
+.box{background:var(--seg);border-radius:16px;padding:16px;display:grid;gap:14px}
+.in,.box select,.box input,.box textarea{width:100%;min-height:48px;border:1px solid var(--soft);border-radius:12px;background:var(--bg);padding:10px 12px}
+.box label{font-weight:600;display:grid;gap:6px}.box .sg{background:var(--bg)}.box .sg [aria-pressed=true]{background:var(--cloth);color:#fff}
+#pick{display:flex;flex-wrap:wrap;gap:8px}#pick button{min-width:52px;min-height:48px;padding:0 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font:700 20px "Barlow Condensed",sans-serif}#pick [aria-pressed=true]{background:var(--tape);border-color:var(--tape);color:var(--on)}
+.go{background:var(--cloth);color:#fff;min-height:52px;border-radius:14px;font-weight:600;font-size:17px;padding:0 20px;width:100%}.go:disabled{opacity:.45}
+.k{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--bg);border-radius:12px;padding:4px 4px 4px 14px;font-weight:600}.tx{min-height:44px;padding:0 12px;text-decoration:underline;color:var(--link)}
+.warn{color:light-dark(#5a30ad,#c3a8ff);font-weight:500}.pg ol{margin:0;padding-left:20px}.pg li{margin-bottom:7px}
+</style>
+<section id="s-fit" hidden><div class="pg">
+<h1>My fit</h1>
+<div class="sg" id="sex"><button data-v="m">Men</button><button data-v="w">Women</button></div>
+<div class="sg" id="fcat"><button data-v="tops">Tops</button><button data-v="pants">Pants</button></div>
+<div class="box"><div><h2 id="kh"></h2><p class="sub" id="ks" style="margin-top:6px"></p></div>
+<div id="known" style="display:grid;gap:8px"></div><p class="warn" id="clash" hidden></p>
+<label>Brand<select id="kb"></select></label><div><b style="font-weight:600">Size</b><div id="pick" style="margin-top:6px"></div></div>
+<button class="go" id="kgo">See my sizes</button></div>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2>My measurements</h2><div class="sg" id="unit" style="width:170px"><button data-v="cm">cm</button><button data-v="in">inches</button></div></div>
+<div id="meas" style="display:grid;gap:14px"></div>
+<p class="warn" id="hint" role="status"></p>
+<button class="go" id="mgo">See my sizes</button>
+<h2 id="fh"></h2><div class="sg" id="fit2"><button data-v="fitted">Fitted</button><button data-v="regular">Regular</button><button data-v="relaxed">Relaxed</button><button data-v="baggy">Baggy</button></div>
+<p class="sub">Relaxed adds about 4 cm of room at the chest and baggy about 8 cm. Pants get half of that at the waist. If you are between two sizes, your height and weight break the tie. These are this app's rules of thumb, not the brands'.</p>
+<h2>How to measure</h2><ol><li>Chest: a soft tape around the fullest part, under the arms, kept level.</li><li>Waist: around the narrowest part, without pulling tight. For jeans, also check where you wear them.</li><li>Stand relaxed and breathe out normally before you read the tape.</li></ol>
+</div></section>
+<section id="s-saved" hidden><div class="pg" style="padding-bottom:12px"><h1>Saved brands</h1><p>Your sizes, ready when you're in the shop.</p></div><div id="saved"></div><div class="pg" id="cpw"><button class="go" id="copy">Copy my sizes</button></div></section>
+<section id="s-add" hidden><div class="pg"><h1>Add a brand</h1><p>Copy the “to fit” body numbers from the brand's size chart, one size per line. It stays in this browser only.</p>
+<form id="form" class="box"><div class="sg" id="acat"><button type="button" data-v="tops">Tops, chest</button><button type="button" data-v="pants">Pants, waist</button></div>
+<label>Brand name<input id="bn" maxlength="40" autocomplete="off"></label><label>Sizes<textarea id="bs" rows="5" placeholder="S 36-38&#10;M 38-40&#10;L 40-42"></textarea></label>
+<label>Numbers are in<select id="bu"><option value="in">inches</option><option value="cm">cm</option></select></label><button class="go">Add brand</button><p id="msg" role="status"></p></form></div></section>
+</main>
+
+<style>
+nav{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--bg);padding:4px 6px 8px}
+nav button{min-height:54px;display:grid;justify-items:center;align-content:center;gap:3px;font-size:13px;font-weight:500;color:var(--soft)}nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav [aria-current]{color:var(--link);font-weight:600}
+</style>
+<nav id="nav"><button data-v="sizes"><svg viewBox="0 0 24 24"><path d="M8 4 3 7l2 5 2-1v9h10v-9l2 1 2-5-5-3a4 4 0 0 1-8 0Z"/></svg>Sizes</button><button data-v="fit"><svg viewBox="0 0 24 24"><path d="M3 8h18v8H3zM7 8v3M11 8v4M15 8v3M19 8v4"/></svg>My fit</button><button data-v="saved"><svg viewBox="0 0 24 24"><path d="M12 20S4 15 4 9a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 6-8 11-8 11Z"/></svg>Saved</button><button data-v="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add brand</button></nav>
+</div>
+
+<style>
+dialog{width:100%;max-width:480px;max-height:88%;margin:auto auto 0;border:0;border-radius:24px 24px 0 0;padding:0;background:var(--bg);color:var(--ink);overflow-y:auto}dialog::backdrop{background:#0a1230a6}
+dialog[open]{animation:up .22s ease-out}@keyframes up{from{transform:translateY(60px);opacity:0}}
+.d{padding:18px 18px 26px;display:grid;gap:16px}.dh{display:grid;grid-template-columns:44px 1fr 44px 44px;gap:10px;align-items:center}.dh h2{font-size:28px}.x{width:44px;height:44px;border-radius:50%;background:var(--seg);font-size:22px}
+.dz{display:flex;align-items:center;gap:16px}.dz .sz{font-size:54px;min-width:92px}.dz .sz.no{font-size:24px}
+.s{position:relative;height:50px;overflow:hidden;border-radius:8px}.s div{position:absolute;top:4px;height:42px;display:grid;place-items:center;background:var(--seg);border-right:2px solid var(--bg);font-weight:600;font-size:15px;overflow:hidden}.s .on{background:var(--tape);color:var(--on)}
+.s i{position:absolute;top:0;bottom:0;background:#14203f33;border:solid var(--ink);border-width:0 2px}.s i.p{width:4px;background:var(--ink);box-shadow:0 0 0 2px var(--bg);border:0;margin-left:-2px}
+.d table{width:100%;border-collapse:collapse}.d td,.d th{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line)}.d td+td,.d th+th{text-align:right}.d tr.on td{background:var(--tape);color:var(--on);font-weight:600}
+.src{font-size:14px;color:var(--soft)}
+</style>
+<dialog id="dlg" aria-label="Brand details"></dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i),I=2.54,esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+/* Charts: "SIZE low-high" or "SIZE value". Body measurements, in the unit the source prints.
+   [brand, unit, sizes, tag, source url, source note, 2 = brand's own page, 1 = a shop's copy, 0 = another site's copy, 3 = estimate] */
+const D={
+tops:{m:[
+["Bonkers Corner", "in", "XXS 30-32,XS 32-34,S 34-36,M 36-38,L 38-40,XL 40-42,XXL 43-46", "street", "https://www.bonkerscorner.com/products/bonkers-futuristic-oversized-t-shirt-2", "Bonkers Corner lists the oversized T-shirt itself (S is 43 in), so about 8 in of room is taken off here. Its chart changes from design to design", 3],
+["Mango", "cm", "XS 96,S 100,M 104,L 110,XL 116,2XL 120", "street", "https://www.looksize.com/brand-size-chart/mango", "LookSize. One number per size, so the nearest is used", 0],
+["Gap", "in", "XS 35-36,S 37-38,M 39-41,L 42-44,XL 45-48,XXL 49-52", "street", "https://www.gap.co.uk/size-guide", "Gap UK, with L to XXL from copies of the US chart", 0],
+["Uniqlo", "in", "XS 31.5-34.75,S 34.75-37.75,M 37.75-41,L 41-44,XL 44-47.25", "street", "https://sizesimply.com/mens/uniqlo-size-chart/", "Size Simply", 0],
+["Lacoste", "cm", "XS 87,S 90-93,M 97-101,L 105-109,XL 113-117,2XL 121-125,3XL 129,4XL 134", "premium", "https://www.lacoste.com/id/en/sizeguide", "Lacoste, polo shirts", 2],
+["Columbia", "in", "XS 32-35,S 35-38,M 38-41,L 42-45,XL 46-49,2XL 50-53,3XL 54-57", "sport", "https://www.scheels.com/size-chart/columbia-mens-tops-size-chart.html", "Retailer Scheels", 1],
+["Primark", "cm", "S 91-96,M 97-102,L 103-108,XL 109-118,2XL 119-124,3XL 127-132", "street", "https://www.primark.com/en-gb/size-charts/men", "Primark", 2],
+["XYXX", "in", "S 34-36,M 36-38,L 38-40,XL 40-42", "street", "https://xyxxcrew.com/pages/size-guide", "XYXX", 2],
+["DaMENSCH", "in", "XS 34-36,S 36-38,M 38-40,L 40-42,XL 42-44", "street", "https://damensch.com/blog/mens-t-shirt-size-chart", "DaMENSCH, T-shirt table on its blog", 2],
+["Bewakoof", "in", "S 34-36,M 36-38,L 38-40,XL 40-42,2XL 42-44,3XL 44-46", "street", "https://theloyalbrand.com/blogs/blog/us-to-indian-shirt-size", "Bewakoof lists the shirt itself (M is 40 in), so 2 to 4 in of room is taken off here", 3],
+["Instafab Plus", "in", "3XL 50,4XL 52,5XL 54,6XL 56", "street", "https://theloyalbrand.com/blogs/blog/us-to-indian-shirt-size", "Instafab Plus chart, as listed by The Loyal Brand", 0],
+["Nike", "in", "XXS 28.1-31.5,XS 31.5-35,S 35-37.5,M 37.5-41,L 41-44,XL 44-48.5,XXL 48.5-53.5,3XL 53.5-58,4XL 58-63", "sport", "https://www.nike.com/au/size-fit/mens-tops-alpha", "Nike, standard (not Asian) sizing", 2],
+["adidas", "cm", "XS 83-86,S 87-92,M 93-100,L 101-108,XL 109-118,2XL 119-130,3XL 131-142", "sport", "https://www.adidas.com/us/help/size_charts", "adidas", 2],
+["Puma", "cm", "XXS 73-80,XS 81-88,S 89-96,M 97-104,L 105-113,XL 114-123,XXL 124-133,3XL 134-143,4XL 144-153", "sport", "https://www.pumagolf.com/pages/mens-sizing", "Puma Golf", 2],
+["Reebok", "in", "XS 32-35,S 35-38,M 38-41,L 41-44.5,XL 44.5-49,2XL 49-53.5,3XL 53.5-58,4XL 58-62.5,5XL 62.5-67", "sport", "https://reebok.com/pages/size-guides", "Reebok", 2],
+["Under Armour", "in", "XS 30-32,S 34-36,M 38-40,L 42-44,XL 46-48,XXL 50-52,3XL 54-56", "sport", "https://www.evo.com/en-ca/pages/under-armour-mens-size-chart", "Retailer evo; Kohl's prints the same numbers", 1],
+["New Balance", "cm", "XS 84-89,S 89-97,M 97-104,L 104-112,XL 112-122,XXL 122-135,3XL 135-145,4XL 145-155,5XL 155-165", "sport", "https://www.newbalance.co.uk/sizechart-apparel.html", "New Balance UK", 2],
+["ASICS", "in", "XS 33-36,S 36-39,M 39-41,L 41-43,XL 43-46,XXL 46-49", "sport", "https://www.asics.com/za/en-za/clothing-size-guide", "ASICS South Africa. ASICS also has a separate Asian fit", 2],
+["Levi's", "cm", "XS 81.3-86.4,S 88.9-94,M 96.5-101.6,L 104.1-109.2,XL 111.8-116.8,XXL 119.4-124.5,3XL 127-132.1,4XL 137.2-142.2", "street", "https://www.levi.com/DE/en/info/sizechart", "Levi's", 2],
+["H&M", "cm", "XS 78-86,S 86-94,M 94-102,L 102-110,XL 110-118,XXL 118-126", "street", "https://th.hm.com/en/pages/size-guide-men", "H&M", 2],
+["Zara", "cm", "S 91-96,M 96-101,L 101-107,XL 107-112,XXL 112-117", "street", "https://www.zara.com/webapp/wcs/stores/servlet/ProductGuideSizeAjaxView?langId=-1&productId=234560&storeId=10701", "Zara, an older page of its site. Other sites list S as 89-93 or 92-95 cm, so check the product page", 2],
+["Marks & Spencer", "cm", "S 86-91,M 96-102,L 107-112,XL 117,2XL 122-127,3XL 132-137,4XL 142-147,5XL 152-157", "street", "https://www.marksandspencer.com/us/sizeguides/sizeguidemens/sizeguidemens-general.html", "Marks & Spencer", 2],
+["Jack & Jones", "cm", "XS 92,S 96,M 100,L 104,XL 112,XXL 120", "street", "https://www.theiconic.com.au/index/sizeguidemain/3651", "Supplied by Jack & Jones to retailer The Iconic. One number per size, so the nearest is used", 1],
+["ASOS", "in", "XXXS 30-32,XXS 32-34,XS 34-36,S 36-38,M 38-40,L 40-42,XL 42-44,XXL 44-46,XXXL 46-48", "street", "https://www.asos.com/men/shirts-size-guide/?szgid=19", "ASOS", 2],
+["Jockey", "cm", "S 80-85,M 90-95,L 100-105,XL 110-115,XXL 120-125", "street", "https://www.jockey.in/products/super-combed-supima-cotton-round-neck-half-sleeve-t-shirt-black-im21", "Jockey India", 2],
+["Tommy Hilfiger", "cm", "XS 88-92,S 93-97,M 98-102,L 103-108,XL 109-114,XXL 115-120,3XL 121-126", "premium", "https://www.theiconic.com.au/index/sizeguidemain/942", "Supplied by Tommy Hilfiger to retailer The Iconic", 1],
+["Calvin Klein", "in", "XS 35-36,S 37-38,M 39-41,L 42-44,XL 45-47,XXL 48-50", "premium", "https://www.calvinklein.us/en/men-size-guide", "Calvin Klein US", 2]],
+w:[
+["Bonkers Corner", "in", "XXS 30-32,XS 32-34,S 34-36,M 36-38,L 38-40,XL 40-42,XXL 43-46", "street", "https://www.bonkerscorner.com/products/bonkers-futuristic-oversized-t-shirt-2", "Bonkers Corner lists the oversized T-shirt itself (S is 43 in), so about 8 in of room is taken off here. Its chart changes from design to design", 3],
+["Calvin Klein", "in", "XS 33-34,S 35-36,M 37-38,L 39-40,XL 43", "premium", "https://www.calvinklein.us/en/women-size-guide.html", "Calvin Klein US", 2],
+["Marks & Spencer", "in", "6 30.75,8 32.25,10 34.25,12 36.25,14 38,16 40.25,18 42.5,20 45,22 47.25,24 49.5", "street", "https://www.marksandspencer.com/size-guides", "Marks & Spencer, UK dress sizes. One number per size, so the nearest is used", 2],
+["ASOS", "cm", "4 78,6 80.5,8 83,10 88,12 93,14 98,16 103,18 110.5", "street", "https://www.asos.com/discover/size-charts/women/dresses/", "ASOS, UK dress sizes. One number per size, so the nearest is used", 2],
+["Gap", "cm", "XS 81-84,S 86-89,M 91-94,L 96.5-102,XL 107-109", "street", "https://www.gap.co.uk/size-guide", "Gap UK", 2],
+["Uniqlo", "in", "XXS 29.5-32,XS 31-33.5,S 32.75-35,M 34.25-36.5,L 36.5-39,XL 39-41.25", "street", "https://sizesimply.com/womens/uniqlo-size-chart/", "Size Simply. Its sizes overlap, so the overlap is split in the middle", 0],
+["Columbia", "in", "XS 32-33,S 34-35,M 36-37.5,L 39-40.5,XL 42-44.5", "sport", "https://www.scheels.com/size-chart/columbia-womens-tops-bottoms-size-chart", "Retailer Scheels", 1],
+["The North Face", "in", "XS 31-32,S 33-35,M 36-37,L 39-40,XL 42-44,2XL 46-47", "sport", "https://www.scheels.com/size-chart/the-north-face-womens-apparel-size-chart", "Retailer Scheels", 1],
+["Biba", "in", "S 32,M 34,L 36,XL 38,XXL 40,3XL 42", "street", "https://www.tailorsizeguide.com/blog/indian-size-chart-conversion-us-uk-eu", "Kurta sizes, as listed by Tailor Size Guide", 0],
+["Nike", "in", "XXS 27.5-29.5,XS 29.5-32.5,S 32.5-35.5,M 35.5-38,L 38-41,XL 41-44.5,XXL 44.5-48.5", "sport", "https://www.nike.com/gb/size-fit/womens-tops-alpha", "Nike UK", 2],
+["adidas", "in", "2XS 28.5-29.5,XS 30-32,S 32.5-34.5,M 35-37,L 37.5-40,XL 40.5-43,2XL 43.5-46.5", "sport", "https://www.marathonsports.com/size-guide/adidas-tops", "Retailer Marathon Sports", 1],
+["Puma", "cm", "XXS 75-79,XS 80-84,S 85-90,M 91-98,L 99-106,XL 107-114,XXL 115-122", "sport", "https://www.rebelsport.com.au/p/puma-icon-soccer-ball-M62720701.html", "Retailer Rebel Sport", 1],
+["Reebok", "in", "XXS 28.7-29.9,XS 30-32,S 33-35,M 36-37,L 38-40,XL 41-43,XXL 44-46", "sport", "https://reebok.com/pages/size-guides", "Reebok", 2],
+["Under Armour", "in", "XS 32.5-33.5,S 33.5-35.5,M 36.5-37.5,L 39-40.5,XL 42-43.5,XXL 45-46.5", "sport", "https://www.evo.com/en-ca/under-armour-womens-size-chart", "Retailer evo. Another shop lists smaller numbers", 1],
+["New Balance", "cm", "XS 76-81,S 81-89,M 89-94,L 94-102,XL 102-112,XXL 112-119", "sport", "https://www.newbalance.co.uk/sizechart-apparel.html", "New Balance UK", 2],
+["ASICS", "cm", "XS 75-82,S 82-89,M 89-96,L 96-104,XL 104-114", "sport", "https://www.rebelsport.com.au/p/asics-gel-1130-casual-shoes-M72743801.html", "Retailer Rebel Sport", 1],
+["Levi's", "cm", "XXS 79,XS 84,S 89,M 94,L 100,XL 108,XXL 115", "street", "https://www.levi.com/DE/en/info/sizechart", "Levi's. One number per size, so the nearest is used", 2],
+["H&M", "cm", "XXS 75-78,XS 78-82,S 82-90,M 90-98,L 98-107,XL 107-119,XXL 119-131,3XL 131-143,4XL 143-155", "street", "https://attirel.com/size-guides/hm/", "Attirel, copied from hm.com in November 2026", 0],
+["Zara", "cm", "XXS 80,XS 82,S 86,M 90,L 96,XL 102,2XL 108", "street", "https://www.looksize.com/brand-size-chart/zara", "LookSize; SoPicks and Sizees print the same numbers. One number per size, so the nearest is used", 0],
+["Mango", "cm", "XXS 78,XS 82,S 86,M 92,L 98,XL 104,XXL 110,1XL 116,2XL 124,3XL 132,4XL 140", "street", "https://www.mangooutlet.com/lv/en/size-guide", "Mango Outlet. One number per size, so the nearest is used", 2],
+["Tommy Hilfiger", "cm", "XXS 77-80,XS 81-84,S 85-88,M 89-92,L 93-97,XL 98-102,XXL 102-106,XXXL 107-111,4XL 113-118", "premium", "https://www.theiconic.com.au/index/sizeguidemain/4699", "Supplied by Tommy Hilfiger to The Iconic. Its L row prints 83-97, read here as 93-97", 1]]},
+pants:{m:[
+["Bonkers Corner", "in", "XS 26-28,S 28-30,M 30-32,L 32-34,XL 34-36,XXL 36-38", "street", "https://www.bonkerscorner.com/products/class-of-99-straight-fit-joggers-2", "Bonkers Corner. Some of its joggers run one size different (XS is 28-30), so check the item", 2],
+["Tommy Hilfiger", "cm", "XS 78-82,S 83-87,M 88-92,L 93-98,XL 99-104,XXL 105-110,3XL 111-116", "premium", "https://www.theiconic.com.au/index/sizeguidemain/942", "Supplied by Tommy Hilfiger to The Iconic, waist from the shirt chart", 1],
+["Marks & Spencer", "cm", "XS 66-71,S 76-82,M 84-89,L 92-97,XL 99-104,2XL 107-112,3XL 114-119,4XL 122-127,5XL 130-135", "street", "https://www.marksandspencer.com/us/sizeguides/sizeguidemens/sizeguidemens-general.html", "Marks & Spencer", 2],
+["New Balance", "cm", "XS 69-74,S 74-79,M 79-86,L 86-94,XL 94-104,XXL 104-117,3XL 117-127,4XL 127-137,5XL 137-147", "sport", "https://www.newbalance.co.uk/sizechart-apparel.html", "New Balance UK", 2],
+["Mango", "cm", "XS 76,S 80,M 84,L 90,XL 96,2XL 100", "street", "https://www.looksize.com/brand-size-chart/mango", "LookSize. One number per size, so the nearest is used", 0],
+["Uniqlo", "in", "S 26.75-30,M 30-33,L 33-36.25,XL 36.25-39.25", "street", "https://sizesimply.com/mens/uniqlo-size-chart/", "Size Simply, joggers", 0],
+["Ralph Lauren", "in", "XS 26-28,S 28-30,M 31-34,L 35-38,XL 40-42,XXL 43-45", "premium", "https://www.ralphlauren.com/size-guide.html", "Ralph Lauren", 2],
+["Lacoste", "cm", "XS 73,S 77-81,M 85-89,L 93-97,XL 101-106,2XL 111-116,3XL 121", "premium", "https://www.lacoste.com/id/en/sizeguide", "Lacoste, waist from the polo chart", 2],
+["Columbia", "cm", "S 73.7-81.3,M 81.3-88.9,L 91.4-99.1,XL 101.6-109.2", "sport", "https://help.outdoorandcountry.co.uk/hc/en-us/articles/18445487141917-Columbia-Sportswear-Size-Guide", "Retailer Outdoor and Country", 1],
+["Indian Garage Co", "in", "S 28,M 30,L 32,XL 34,XXL 36", "street", "https://tigc.in/pages/track-pants-size-chart", "The Indian Garage Co, track pants. One number per size, so the nearest is used", 2],
+["XYXX", "in", "S 28-30,M 32-34,L 36-38,XL 40-42", "street", "https://xyxxcrew.com/pages/size-guide", "XYXX, pyjamas", 2],
+["Nike", "in", "XXS 22.5-25.5,XS 25.5-29,S 29-32,M 32-35,L 35-38,XL 38-43,XXL 43-47.5,3XL 47.5-52.5,4XL 52.5-57", "sport", "https://www.nike.com/id/size-fit/mens-tops-alpha", "Nike, waist from its body chart", 2],
+["adidas", "cm", "XS 71-74,S 75-80,M 81-88,L 89-96,XL 97-106,2XL 107-119,3XL 120-132", "sport", "https://www.adidas.com/us/help/size_charts", "adidas, waist from its body chart", 2],
+["Puma", "cm", "XXS 60-67,XS 68-75,S 76-83,M 84-91,L 92-100,XL 101-110,XXL 111-121,3XL 122-132,4XL 133-144", "sport", "https://www.pumagolf.com/pages/mens-sizing", "Puma Golf, waist from its body chart", 2],
+["Reebok", "in", "XS 27-29,S 30-32,M 32-35,L 35-39,XL 39-43,2XL 43-47,3XL 48-53", "sport", "https://reebok.com/pages/size-guides", "Reebok", 2],
+["Under Armour", "in", "XS 26.5-27.5,S 28.5-30,M 31.5-33.5,L 35-37,XL 39-41,XXL 43-45.5,3XL 47.5-50", "sport", "https://www.evo.com/pages/under-armour-mens-size-chart", "Retailer evo, waist from the body chart", 1],
+["ASICS", "in", "XS 27-30,S 30-33,M 33-35,L 36-38,XL 38-42,XXL 42-45", "sport", "https://www.asics.com/za/en-za/clothing-size-guide", "ASICS South Africa", 2],
+["Levi's", "cm", "28 71.1,29 73.7,30 76.2,31 78.7,32 81.3,33 83.8,34 86.4,35 89,36 91.4,38 96.5,40 101.6,42 106.7,44 111.8,46 116.7", "street", "https://www.levi.com/DE/en/info/sizechart", "Levi's jeans sizes. One number per size, so the nearest is used", 2],
+["H&M", "cm", "XS 66-74,S 74-82,M 82-90,L 90-98.5,XL 98.5-107.5,XXL 107.5-116.5", "street", "https://th.hm.com/en/pages/size-guide-men", "H&M, waist from its body chart", 2],
+["Zara", "cm", "XS 66-72,S 72-78,M 78-84,L 84-90,XL 90-96,XXL 96-102", "street", "https://www.zara.com/webapp/wcs/stores/servlet/ProductGuideSizeAjaxView?langId=-1&productId=234560&storeId=10701", "Zara, an older page of its site", 2],
+["Jack & Jones", "cm", "XS 76,S 81,M 86,L 91,XL 96,XXL 101", "street", "https://www.marksandspencer.com/nz/sizeguides/brands-size-guide/Brands+size+guide-jack%26jones.html", "Retailer Marks & Spencer. One number per size, so the nearest is used", 1],
+["Jockey", "cm", "S 70-75,M 80-85,L 90-95,XL 100-105,XXL 110-115", "street", "https://kapoorjockey.com/size-chart-for-track-pants-joggers-men/", "Kapoor Jockey, a shop. Track pants and joggers", 1],
+["Calvin Klein", "in", "XS 28-29,S 30-31,M 32-34,L 35-37,XL 38-40,XXL 41-43", "premium", "https://www.calvinklein.us/en/men-size-guide", "Calvin Klein US, waist at the hip bone", 2]],
+w:[
+["Bonkers Corner", "in", "XS 26-28,S 28-30,M 30-32,L 32-34,XL 34-36,XXL 36-38", "street", "https://www.bonkerscorner.com/products/class-of-99-straight-fit-joggers-2", "Bonkers Corner. Some of its joggers run one size different (XS is 28-30), so check the item", 2],
+["Calvin Klein", "in", "XS 25.5-26.5,S 27.5-28.5,M 29.5-30.5,L 31.5-32.5,XL 35.5", "premium", "https://www.calvinklein.us/en/women-size-guide.html", "Calvin Klein US, waist from the top chart", 2],
+["Marks & Spencer", "in", "6 24,8 25.5,10 27.5,12 29.5,14 31.75,16 34,18 36.25,20 38.5,22 41,24 43.25", "street", "https://www.marksandspencer.com/size-guides", "Marks & Spencer, UK dress sizes. One number per size, so the nearest is used", 2],
+["New Balance", "cm", "XS 61-66,S 66-71,M 71-79,L 79-86,XL 86-97,XXL 97-107", "sport", "https://www.newbalance.co.uk/sizechart-apparel.html", "New Balance UK", 2],
+["ASOS", "cm", "4 60,6 62.5,8 65,10 70,12 75,14 80,16 85,18 92.5", "street", "https://www.asos.com/discover/size-charts/women/dresses/", "ASOS, UK dress sizes. One number per size, so the nearest is used", 2],
+["Gap", "cm", "XS 65-67,S 70-72,M 75-77.5,L 81-85,XL 90-95", "street", "https://www.gap.co.uk/size-guide", "Gap UK", 2],
+["Uniqlo", "in", "XXS 22.5-24.75,XS 24-26.5,S 25.5-28,M 27.25-29.5,L 29.5-32,XL 32-34.25", "street", "https://sizesimply.com/womens/uniqlo-size-chart/", "Size Simply. Its sizes overlap, so the overlap is split in the middle", 0],
+["Columbia", "in", "XS 25.5-26.5,S 27.5-28.5,M 29.5-30.5,L 32-33.5,XL 35.5-37.5", "sport", "https://www.scheels.com/size-chart/columbia-womens-tops-bottoms-size-chart", "Retailer Scheels", 1],
+["The North Face", "in", "XS 24-25,S 26-28,M 29-31,L 32-34,XL 35-38,2XL 39-42", "sport", "https://www.scheels.com/size-chart/the-north-face-womens-apparel-size-chart", "Retailer Scheels, waist from the tops chart", 1],
+["Nike", "in", "XXS 21.25-23.5,XS 23.5-26,S 26-29,M 29-31.5,L 31.5-34.5,XL 34.5-38.5,XXL 38.5-42.5", "sport", "https://www.nike.com/ca/size-fit/womens-bottoms-alpha", "Nike", 2],
+["adidas", "in", "2XS 22-23.5,XS 24-26,S 26.5-28.5,M 29-31,L 31.5-33.5,XL 34-37,2XL 37.5-41", "sport", "https://www.marathonsports.com/size-guide/adidas-tops", "Retailer Marathon Sports, waist from the body chart", 1],
+["Puma", "cm", "XXS 59-63,XS 64-68,S 69-74,M 75-82,L 83-90,XL 91-99,XXL 100-108", "sport", "https://www.rebelsport.com.au/p/puma-mens-melo-alwayz-on-1-tee-M72950501.html", "Retailer Rebel Sport, waist from the body chart", 1],
+["Reebok", "cm", "XXS 56.9-59.9,XS 61-66,S 68.6-71.1,M 73.7-78.7,L 81.3-86.4,XL 89-94,XXL 96.5-104.1", "sport", "https://www.rebelsport.com.au/p/reebok-club-c-85-casual-shoes-M71074101.html", "Retailer Rebel Sport", 1],
+["Under Armour", "in", "XS 25.5-26.5,S 27.5-28.5,M 29.5-30.5,L 32-33.5,XL 35-36.5,XXL 38-39.5", "sport", "https://www.evo.com/pages/under-armour-womens-size-chart", "Retailer evo, waist from the body chart", 1],
+["Levi's", "cm", "XXS 61-63.5,XS 66-68.6,S 71.1-73.7,M 76.2-78.7,L 81.3-86.4,XL 88.9-94,XXL 96.5-101.6", "street", "https://www.levi.com/DE/en/info/sizechart", "Levi's, letter sizes", 2],
+["H&M", "cm", "XXS 62-64,XS 64-66,S 66-74,M 74-82.5,L 82.5-93,XL 93-105,XXL 105-117.5,3XL 117.5-131.5,4XL 131.5-145.5", "street", "https://attirel.com/size-guides/hm/", "Attirel, copied from hm.com in November 2026", 0],
+["Zara", "cm", "XXS 58,XS 62,S 66,M 70,L 76,XL 82,2XL 88", "street", "https://www.looksize.com/brand-size-chart/zara", "LookSize; SoPicks prints the same numbers. One number per size, so the nearest is used", 0],
+["Mango", "cm", "XXS 59,XS 62,S 66,M 72,L 78,XL 85,XXL 92,1XL 99,2XL 108,3XL 117,4XL 126", "street", "https://www.mangooutlet.com/lv/en/size-guide", "Mango Outlet. One number per size, so the nearest is used", 2],
+["Tommy Hilfiger", "cm", "XXS 61-64,XS 65-68,S 69-72,M 73-76,L 77-80,XL 82-86,XXL 87-92,XXXL 93-98,4XL 99-104", "premium", "https://www.theiconic.com.au/index/sizeguidemain/4699", "Supplied by Tommy Hilfiger to The Iconic, waist from the body chart", 1]]}};
+// The 15 shown on the home screen, most asked-for first. Everything else appears on search.
+const COM=['Nike','adidas','Puma','Zara','H&M',"Levi's",'Bonkers Corner','Jockey','Tommy Hilfiger','Calvin Klein','Marks & Spencer','Under Armour','Reebok'];
+const POP={topsm:[...COM,'Jack & Jones','New Balance'],pantsm:[...COM,'Jack & Jones','New Balance'],topsw:[...COM.filter(n=>n!='Jockey'),'Mango','ASOS','New Balance'],pantsw:[...COM.filter(n=>n!='Jockey'),'Mango','ASOS','New Balance']};
+const FIT={fitted:['Fitted',-2,-1],regular:['Regular',0,0],relaxed:['Relaxed',4,2],baggy:['Baggy',8,4]}; // cm of room added to chest, waist
+const HUE=['#14234b','#6a3fbf','#2f4a8f','#8a5bb8','#3b2a78','#4b5fa8'];
+const pd=s=>s.split(',').map(x=>{const [n,v]=x.split(' '),[a,z]=v.split('-').map(Number);return z==null?[n,a]:[n,a,z]});
+const C={};for(const c in D){C[c]={};for(const x in D[c])C[c][x]=D[c][x].map(([n,u,s,t,l,w,v])=>({n,u,d:pd(s),t,l,w,v}))}
+
+const KEY='brand-size-finder';
+let S={tab:'sizes',cat:'tops',sex:'m',unit:'cm',chest:96,waist:82,height:172,weight:68,mode:{tops:'measure',pants:'measure'},known:{tops:[],pants:[]},pk:{b:'Zara',s:'S'},fav:[],mine:[],touched:false,fit:{tops:'regular',pants:'regular'},q:'',draft:['','','in'],acat:'tops'};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const cm=v=>S.unit=='cm'?Math.round(v*2)/2+'':Math.round(v/I*2)/2+'',U=()=>S.unit=='cm'?'cm':'in',part=(c=S.cat)=>c=='tops'?'chest':'waist',cap=s=>s[0].toUpperCase()+s.slice(1);
+
+// Continuous bands: a gap between two sizes is split in the middle.
+function bands(b){
+  const k=b.u=='in'?I:1,d=b.d.map(([s,a,z])=>({s,a:a*k,z:(z??a)*k})),pt=b.d.every(r=>r[2]==null);
+  return d.map((r,i)=>{const p=d[i-1],q=d[i+1];return{...r,lo:p?(p.z+r.a)/2:pt&&q?r.a-(q.a-r.a)/2:r.a,hi:q?(r.z+q.a)/2:pt&&p?r.z+(r.a-p.a)/2:r.z}});
+}
+const all=(c=S.cat)=>[...S.mine.map((b,k)=>({...b,k,my:1,t:'mine'})).filter(b=>b.sex==S.sex&&(b.cat||'tops')==c),...C[c][S.sex]];
+const refs=(c=S.cat)=>S.known[c].map(k=>{const b=all(c).find(b=>b.n==k.b),r=b&&bands(b).find(r=>r.s==k.s);return r&&{...k,lo:r.lo,hi:r.hi}}).filter(Boolean);
+// What we know about the body: a point (measured) or a range (from sizes that fit).
+function body(c=S.cat){
+  if(S.mode[c]=='known'){const R=refs(c);if(!R.length)return null;const lo=Math.max(...R.map(r=>r.lo)),hi=Math.min(...R.map(r=>r.hi));
+    return hi-lo>.3?{lo,hi,R}:{lo:R[0].lo,hi:R[0].hi,R,clash:R.length>1}}
+  const v=S[part(c)];return v>=(c=='tops'?60:45)&&v<=200?{lo:v,hi:v,pt:1}:null;
+}
+function lean(c){if(!(S.height>=120&&S.height<=230&&S.weight>=30&&S.weight<=250))return 0;const b=S.weight/(S.height/100)**2;return(c=='tops'&&S.height>=183)||b>=25?1:b<21?-1:0}
+function find(b,Y,c=S.cat){
+  const r=base(b,Y,c),f=S.fit[c],[name,...e]=FIT[f],w=name.toLowerCase();if(r.i<0)return r;
+  const L=r.B.length-1,i0=r.i,big=f=='relaxed'||f=='baggy';let i=i0,t=r.t;
+  if(b.n=='Bonkers Corner'&&c=='tops'&&!b.my){ // cut oversized already
+    if(!big)i=Math.max(0,i0-1);t=big?`This brand's T-shirts are cut oversized, so your usual size, ${r.z}, already gives a ${w} fit.`:i<i0?`Your usual size here is ${r.z}, but these T-shirts are cut oversized. Go down to ${r.B[i].s} for a ${w} fit.`:`These T-shirts are cut oversized, and this is the smallest size, so expect a loose fit.`;
+  }else if(f!='regular'){
+    const at=v=>{const k=r.B.findIndex(q=>v<=q.hi+.001);return k<0?L:k},j=at((Y.lo+Y.hi)/2+e[c=='tops'?0:1]);
+    i=big?Math.max(i0,j):Math.min(i0,j);
+    t=i!=i0?`Your usual size here is ${r.z}. Pick ${r.B[i].s} for a ${w} fit.`:big&&i0==L?`${r.z} is the biggest size on this chart, so it may not look ${w}.`:`${r.z} is your usual size, and it suits a ${w} fit here too.`;
+    if(f=='baggy')t+=c=='tops'?` If the item is already sold as oversized or baggy, buy ${r.z}.`:` For pants, a baggy cut in ${r.z} looks better than a bigger waist.`;
+  }
+  return{...r,i,z:r.B[i].s,t,alt:f=='regular'?r.alt:'',usual:r.z};
+}
+function base(b,Y,c){
+  const B=bands(b),L=B[B.length-1],p=part(c);let i,t='',alt='';
+  const none=over=>({B,i:-1,z:'None',t:`You are ${over?'above':'below'} this chart, which ${over?'ends':'starts'} at ${cm(over?L.hi:B[0].lo)} ${U()} ${p}.`});
+  if(Y.pt){const v=Y.lo;if(v<B[0].lo-.01)return none(0);if(v>L.hi+.01)return none(1);
+    i=B.findIndex(r=>v<=r.hi+.001);if(i<0)i=B.length-1;let j=-1;
+    for(let k=0;k<B.length-1;k++)if(Math.abs(v-B[k].hi)<=1.5&&(j<0||Math.abs(v-B[k].hi)<Math.abs(v-B[j].hi)))j=k;
+    if(j>=0){const l=lean(c);if(l)i=l>0?j+1:j;alt=B[i==j?j+1:j].s;
+      t=`You are between ${B[j].s} and ${B[j+1].s}. ${B[i].s} is picked because ${l?'your height and weight point that way':'your '+p+' sits on that side'}.`}
+  }else{const w=Y.hi-Y.lo,sh=B.map(r=>Math.max(0,Math.min(r.hi,Y.hi)-Math.max(r.lo,Y.lo))/w),o=sh.map((x,k)=>[x,k]).sort((a,b)=>b[0]-a[0]);
+    if(1-sh.reduce((a,b)=>a+b,0)>o[0][0]||!o[0][0])return none((Y.lo+Y.hi)/2>(B[0].lo+L.hi)/2);
+    i=o[0][1];if(o[1]&&o[1][0]>=.3){const n=o[1][1];alt=B[n].s;t=`${alt} could fit too, because your reference size covers parts of both. Add another size that fits you, or your measurements, to narrow it.`}
+    const me=Y.R.find(r=>r.b==b.n);if(me){i=B.findIndex(r=>r.s==me.s);alt='';t='This is a size you told us fits you.'}}
+  if(b.n=='Nike'&&S.sex=='m'&&c=='tops'&&!b.my&&Y.pt){if(S.height>=183&&S.height<=196)t+=' Look for the Tall version, about 4.5 cm longer.';else if(S.height<170&&S.height>120)t+=' Nike cuts this for 170 to 183 cm, so it may run long on you.'}
+  return{B,i,z:B[i].s,t:t.trim(),alt};
+}
+const norm=z=>({XXS:'2XS',XXXS:'3XS',XXL:'2XL',XXXL:'3XL'})[z]||z;
+const av=n=>`<span class="av" style="background:${HUE[[...n].reduce((a,c)=>a+c.charCodeAt(0),0)%HUE.length]}" aria-hidden="true">${esc(n.split(/[ &]+/).filter(Boolean).map(w=>w[0]).slice(0,2).join('').toUpperCase())}</span>`;
+const heart=n=>`<button class="ht" data-f="${esc(n)}" aria-pressed="${S.fav.includes(n)}" aria-label="Save ${esc(n)}"><svg viewBox="0 0 24 24"><path d="M12 20S4 15 4 9a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 6-8 11-8 11Z"/></svg></button>`;
+const seg=(id,v)=>$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==v));
+
+function sizes(){
+  const Y=body(),L=all(),p=part();seg('cat',S.cat);seg('mode',S.mode[S.cat]);
+  $('who').textContent=`${S.sex=='m'?'Men':'Women'}, edit`;
+  $('based').textContent=!Y?(S.mode[S.cat]=='known'?'First tell us a size that fits, in My fit.':`First add your ${p}, in My fit.`):Y.pt?`Using ${S.touched?'your':'an example'} ${p}: ${cm(Y.lo)} ${U()}`+(S.touched?'':'. Tap edit to add yours.'):`Using your ${Y.R.map(r=>`${r.b} ${r.s}`).join(' and ')}`+(Y.clash?', first one only':'');
+  seg('fit',S.fit[S.cat]);$('fq').textContent=`How do you like your ${S.cat} to fit?`;
+  const q=flat(S.q),P=POP[S.cat+S.sex],top=b=>P.indexOf(b.n);
+  const V=q?L.filter(b=>flat(b.n).includes(q)):[...L.filter(b=>b.my),...L.filter(b=>!b.my&&top(b)>=0).sort((a,b)=>top(a)-top(b))];
+  $('lh').textContent=q?(V.length?`Results for “${S.q.trim()}”`:''):`Your size in ${P.length} popular brands`;
+  $('list').innerHTML=V.map(b=>{const r=Y&&find(b,Y),s=r&&r.B[r.i];
+    return `<div class="r"><button class="o" data-o="${esc(b.n)}">${av(b.n)}<span><b>${esc(b.n)}</b><small>${!r?'Tap for the size chart':!s?'No size for you here':r.usual!=r.z?`Usual size ${esc(r.usual)}`:r.alt?`Between ${esc(r.z)} and ${esc(r.alt)}`:s.a==s.z?`Made for ${cm(s.a)} ${U()}`:`${cap(p)} ${cm(s.a)}–${cm(s.z)} ${U()}`}${b.web?', found online':b.v==3?', estimate':''}</small></span><span class="sz big ${s?'':'no'}">${r?esc(r.z):'?'}</span></button>${heart(b.n)}</div>`}).join('');
+  $('more').innerHTML=q?'':'<h2>More brands</h2>'+L.filter(b=>!b.my&&top(b)<0).map(b=>`<button data-o="${esc(b.n)}">${esc(b.n)}</button>`).join('');
+  webBox(q&&!L.some(b=>flat(b.n)==q));
+}
+// A brand with no chart here: ask Claude to find its size chart on the web.
+let ask=null,busy='',fail='';
+function webBox(show){
+  const n=S.q.trim().slice(0,40);if(!show){$('web').innerHTML='';return}
+  $('web').innerHTML=`<div class="box"><h2>${esc(n)}</h2><p class="sub">${fail?esc(fail):`Not in this app's own charts.${ask?' Claude can search the web for its size chart. It uses your own Claude account and sends the brand name and section, not your measurements.':''}`}</p>${ask?`<button class="go" id="look" ${busy?'disabled':''}>${busy?`Searching for ${esc(busy)}…`:`Find ${esc(n)} online`}</button>`:''}<button class="tx" id="byhand">Type in its chart myself</button></div>`;
+}
+async function look(){
+  const n=S.q.trim().slice(0,40),cat=S.cat,sex=S.sex;if(!ask||busy||!n)return;busy=n;fail='';sizes();
+  try{
+    const o=await ask.json(`Search the web for the official ${sex=='m'?"men's":"women's"} ${cat=='tops'?'T-shirt and shirt':'pants and jeans'} size chart of the clothing brand named ${JSON.stringify(n)} (likely shoppers in India). Prefer the brand's own site, then a shop selling it.
+I need BODY measurements ("to fit" ${part(cat)}), not garment measurements. Never guess or fill in numbers from memory: only use numbers you saw in a search result. If you find only garment measurements, or nothing, return {"found":false,"reason":"one short sentence"}.
+Otherwise return {"found":true,"brand":"proper brand name","unit":"cm" or "in","sizes":[{"size":"S","low":88,"high":93}, ...smallest to largest],"url":"https page where you saw it","source":"site name, max 60 characters"}. Return JSON only.`,{webSearch:true,cache:false});
+    const k=o?.unit=='in'?I:1,d=(Array.isArray(o?.sizes)?o.sizes:[]).map(x=>[String(x.size).trim().replace(/\s+/g,'').slice(0,8),+x.low,+(x.high??x.low)]);
+    const good=o?.found&&d.length>1&&d.every((x,i)=>x[0]&&x[1]*k>=45&&x[2]*k<=200&&x[2]>=x[1]&&(!i||x[1]>d[i-1][1]))&&/^https:\/\//.test(o.url||'');
+    if(!good)fail=o?.found===false&&o.reason?`No usable chart found. ${String(o.reason).slice(0,160)}`:'No usable body-size chart was found online for this brand.';
+    else{const name=String(o.brand||n).slice(0,40),pt=d.every(x=>x[1]==x[2]);
+      S.mine=S.mine.filter(b=>!(b.web&&b.n==name&&b.sex==sex&&b.cat==cat));
+      let nm=name;if(all(cat).some(b=>flat(b.n)==flat(name)))nm=`${name} (online)`.slice(0,48);
+      S.mine.unshift({n:nm,u:k==1?'cm':'in',d:pt?d.map(x=>[x[0],x[1]]):d,sex,cat,web:1,l:o.url,w:String(o.source||'Web page').slice(0,60)});
+      if(S.cat==cat&&S.sex==sex&&S.tab=='sizes'){S.q=$('q').value='';busy='';draw();open(nm);return}}
+  }catch(e){fail=e?.code=='rate_limited'?'Too many searches just now. Try again in a minute.':e?.code=='not_granted'?'Searching was not allowed. You can type the chart in yourself.':'The search did not work. Try again, or type the chart in yourself.'}
+  finally{busy='';draw()}
+}
+const flat=s=>s.toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]/g,'');
+const hits=()=>{const q=flat(S.q);return all().filter(b=>flat(b.n).includes(q))};
+const F=()=>[['chest','Chest'],['waist','Waist'],['height','Height'],['weight','Weight']];
+function meas(){
+  const c=S.unit=='cm',i=(id,v,l,cl='')=>`<input id="${id}" class="${cl}" type="number" inputmode="decimal" step="any" value="${v}" aria-label="${l}">`;
+  $('meas').innerHTML=F().map(([k,l])=>{const f=k=='height'&&!c,t=Math.round(S.height/I);
+    return `<div class="fr"><span class="lb">${l}</span><span class="st"><button data-d="-1" data-k="${k}" aria-label="${l} down">−</button>${f?i('feet',Math.floor(t/12),'Height, feet','ft')+'<span style="width:auto">ft</span>'+i('inch',t%12,'Height, inches','ft'):i(k,S[k]?(k=='weight'||k=='height'?Math.round(S[k]*2)/2:cm(S[k])):'',l)}<span>${k=='weight'?'kg':f?'in':U()}</span><button data-d="1" data-k="${k}" aria-label="${l} up">+</button></span></div>`}).join('');
+}
+function hint(){
+  const est=15.2*Math.sqrt(S.weight/(S.height/100)),bad=(k,a,z)=>!(S[k]>=a&&S[k]<=z);
+  $('hint').textContent=bad('chest',60,200)?'Check your chest measurement.':bad('waist',45,200)?'Check your waist measurement.':bad('height',120,230)?'Check your height.':bad('weight',30,250)?'Check your weight.':Math.abs(est-S.chest)>14?'This chest is unusual for this height and weight. Measure once more to be sure.':S.waist>S.chest+15?'Your waist is much bigger than your chest. Check that they are not swapped.':'';
+}
+function known(){
+  const c=S.cat,L=all(c);seg('sex',S.sex);seg('fcat',c);seg('unit',S.unit);seg('fit2',S.fit[c]);$('fh').textContent=`How do you like your ${c} to fit?`;
+  if(!L.some(b=>b.n==S.pk.b))S.pk={b:(L.find(b=>b.n=='Zara')||L[0]).n,s:''};
+  const b=L.find(b=>b.n==S.pk.b);if(!b.d.some(r=>r[0]==S.pk.s))S.pk.s='';
+  $('kh').textContent=`Which ${c} already fit you?`;$('ks').textContent='Pick a brand and the size that fits you best. No tape needed. Add a second one for a sharper match.';
+  $('known').innerHTML=S.known[c].map((k,i)=>`<div class="k"><span>${esc(k.b)} ${esc(k.s)} fits me${all(c).some(b=>b.n==k.b)?'':' (not in this section)'}</span><button class="tx" data-r="${i}">Remove</button></div>`).join('');
+  const R=refs(c),lo=Math.max(...R.map(r=>r.lo)),hi=Math.min(...R.map(r=>r.hi)),x=R.length>1&&hi-lo<=.3;$('clash').hidden=!x;$('clash').textContent=x?'These sizes don\'t overlap on the charts, so only the first one is used.':'';
+  $('kb').innerHTML=L.map(b=>b.n).sort((a,b)=>a.localeCompare(b)).map(n=>`<option ${n==S.pk.b?'selected':''}>${esc(n)}</option>`).join('');
+  $('pick').innerHTML=b.d.map(r=>`<button data-s="${esc(r[0])}" aria-pressed="${r[0]==S.pk.s}">${esc(r[0])}</button>`).join('');$('kgo').disabled=!S.pk.s;
+}
+const both=n=>['tops','pants'].map(c=>{const b=all(c).find(b=>b.n==n),Y=body(c);return b&&Y?[c,find(b,Y,c).z]:null}).filter(Boolean);
+function saved(){
+  const V=S.fav.map(n=>[n,both(n)]);$('cpw').hidden=!V.length;
+  $('saved').innerHTML=V.map(([n,x])=>`<div class="r"><button class="o" data-o="${esc(n)}">${av(n)}<span><b>${esc(n)}</b><small>${x.map(([c,z])=>`${cap(c)} ${esc(z)}`).join(', ')||'No size in this section'}</small></span><span class="sz big ${x[0]&&x[0][1]!='None'?'':'no'}">${esc(x[0]?.[1]||'?')}</span></button>${heart(n)}</div>`).join('')||'<p class="empty">Nothing saved yet. Open a brand and tap its heart to keep it here.</p>';
+}
+function draw(){
+  for(const t of['sizes','fit','saved','add'])$('s-'+t).hidden=t!=S.tab;
+  $('nav').querySelectorAll('button').forEach(b=>b.dataset.v==S.tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  if(S.tab=='sizes')sizes();if(S.tab=='fit'){known();hint()}if(S.tab=='saved')saved();seg('acat',S.acat);save();
+}
+const go=t=>{S.tab=t;if(t=='fit')meas();draw();$('main').scrollTop=0};
+function open(n){
+  let c=S.cat,b=all(c).find(b=>b.n==n);if(!b){c=c=='tops'?'pants':'tops';b=all(c).find(b=>b.n==n)}if(!b)return;
+  const Y=body(c),B=bands(b),r=Y?find(b,Y,c):{B,i:-1,z:'?',t:'Add your fit first to get a size here.'},p=part(c);
+  const m=Y?(Y.lo+Y.hi)/2:(B[0].lo+B[B.length-1].hi)/2,W=44,o=m-W/2,x=v=>(v-o)/W*100;
+  $('dlg').innerHTML=`<div class="d"><div class="dh">${av(n)}<div><h2>${esc(n)}</h2><span class="sub">${cap(c)}, ${S.sex=='m'?'men':'women'}</span></div>${heart(n)}<button class="x" data-x aria-label="Close">×</button></div>
+  <div class="dz"><span class="sz big ${r.i<0?'no':''}">${esc(r.z)}</span><p>${esc(r.t||(Y.pt?`Your ${p} falls inside this size.`:`Lines up best with your ${Y.R.map(k=>k.b+' '+k.s).join(' and ')}.`))}</p></div>
+  ${Y?`<div class="s" aria-hidden="true">${B.map((q,k)=>{const a=Math.max(q.lo,o),z=Math.min(q.hi,o+W);return z<=a?'':`<div class="${k==r.i?'on':''}" style="left:${x(a)}%;width:${x(z)-x(a)}%">${z-a>2.6?esc(q.s):''}</div>`}).join('')}<i class="${Y.pt?'p':''}" style="left:${x(Y.lo)}%;${Y.pt?'':`width:${x(Y.hi)-x(Y.lo)}%`}"></i></div>`:''}
+  <table><thead><tr><th>Size</th><th>${cap(p)}, ${U()}</th></tr></thead><tbody>${B.map((q,k)=>`<tr class="${k==r.i?'on':''}"><td>${esc(q.s)}</td><td>${q.a==q.z?cm(q.a):`${cm(q.a)}–${cm(q.z)}`}</td></tr>`).join('')}</tbody></table>
+  <p class="src">${b.web?`<span class="ok">Found online by Claude, not checked</span><br>${esc(b.w)}. Compare it with the source before you buy. <a href="${esc(b.l)}" target="_blank" rel="noopener">Open the source</a>`:b.my?'Added by you.':`<span class="ok">${['Copied from another site, not confirmed','From a shop that sells the brand','From the brand\'s own site','Estimated from the shirt\'s own size'][b.v]}</span><br>${esc(b.w)}. Looked up December 2026. <a href="${b.l}">Open the source</a>`}</p>
+  <button class="go" data-use="${c}">I own a size here that fits</button>${b.my?`<button class="tx" data-del="${b.k}">Remove this brand</button>`:''}</div>`;
+  $('dlg').dataset.n=n;if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;
+}
+// events
+$('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)};$('who').onclick=()=>go('fit');
+const on=(id,f)=>$(id).addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){f(b.dataset.v);draw()}});
+on('cat',v=>S.cat=v);on('fcat',v=>S.cat=v);on('sex',v=>{if(v!=S.sex){S.sex=v;S.known={tops:[],pants:[]};S.mode={tops:'measure',pants:'measure'}}});on('fit',v=>S.fit[S.cat]=v);on('fit2',v=>S.fit[S.cat]=v);on('acat',v=>S.acat=v);on('unit',v=>{S.unit=v;meas()});
+on('mode',v=>{S.mode[S.cat]=v;if(v=='known'&&!refs().length)setTimeout(()=>go('fit'))});
+$('q').oninput=()=>{S.q=$('q').value;fail='';draw()};$('web').onclick=e=>{if(e.target.id=='look')look();if(e.target.id=='byhand'){S.acat=S.cat;$('bn').value=S.draft[0]=S.q.trim().slice(0,40);go('add')}};$('q').onkeydown=e=>{const h=hits();if(e.key=='Enter'&&S.q.trim()&&h.length){e.preventDefault();open((h.find(b=>flat(b.n)==flat(S.q))||h[0]).n)}};
+$('main').addEventListener('click',e=>{const f=e.target.closest('[data-f]'),o=e.target.closest('[data-o]');
+  if(f){const n=f.dataset.f,i=S.fav.indexOf(n);i<0?S.fav.push(n):S.fav.splice(i,1);draw();[...document.querySelectorAll('[data-f]')].find(b=>b.dataset.f==n&&b.offsetParent)?.focus()}else if(o)open(o.dataset.o)});
+$('meas').addEventListener('input',e=>{const k=e.target.id,v=parseFloat(e.target.value)||0;S.touched=true;
+  if(k=='feet'||k=='inch')S.height=((parseFloat($('feet').value)||0)*12+(parseFloat($('inch').value)||0))*I;else S[k]=(k=='chest'||k=='waist')&&S.unit=='in'?v*I:v;hint();save()});
+$('meas').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const k=b.dataset.k,s=S.unit=='in'&&k!='weight'?(k=='height'?I:I/2):1;S[k]=Math.max(0,S[k]+s*b.dataset.d);S.touched=true;const d=b.dataset.d;meas();hint();save();$('meas').querySelector(`[data-k="${k}"][data-d="${d}"]`).focus()});
+$('mgo').onclick=()=>{S.touched=true;S.mode[S.cat]='measure';go('sizes')};
+$('kb').onchange=()=>{S.pk={b:$('kb').value,s:''};draw()};$('pick').onclick=e=>{const s=e.target.dataset.s;if(s){S.pk.s=s;draw();$('pick').querySelector('[aria-pressed=true]')?.focus()}};
+$('kgo').onclick=()=>{const K=S.known[S.cat],i=K.findIndex(k=>k.b==S.pk.b);if(i>=0)K[i]={...S.pk};else{if(K.length>2)K.shift();K.push({...S.pk})}S.mode[S.cat]='known';go('sizes')};
+$('known').onclick=e=>{const r=e.target.dataset.r;if(r!=null){S.known[S.cat].splice(+r,1);if(!S.known[S.cat].length)S.mode[S.cat]='measure';draw()}};
+$('dlg').onclick=e=>{const t=e.target,h=t.closest('[data-f]');if(h){const n=h.dataset.f,i=S.fav.indexOf(n);i<0?S.fav.push(n):S.fav.splice(i,1);h.setAttribute('aria-pressed',i<0);draw()}else if(t==$('dlg')||t.closest('[data-x]'))$('dlg').close();
+  else if(t.dataset.use){S.cat=t.dataset.use;S.pk={b:$('dlg').dataset.n,s:''};$('dlg').close();go('fit')}
+  else if(t.dataset.del!=null){const n=S.mine[+t.dataset.del].n;S.mine.splice(+t.dataset.del,1);S.fav=S.fav.filter(f=>f!=n||['tops','pants'].some(c=>all(c).some(b=>b.n==n)));$('dlg').close();draw()}};
+['bn','bs','bu'].forEach((id,i)=>$(id).addEventListener('input',()=>{S.draft[i]=$(id).value;save()}));
+$('form').onsubmit=e=>{e.preventDefault();const n=$('bn').value.trim(),d=[],say=t=>$('msg').textContent=t,k=$('bu').value=='in'?I:1;let bad='';
+  for(const l of $('bs').value.split('\n').map(x=>x.trim()).filter(Boolean)){const m=l.match(/^([^\s:=,]{1,8})[\s:=,]+(\d+(?:\.\d+)?)(?:\s*(?:-|–|to)\s*(\d+(?:\.\d+)?))?\s*$/i);if(!m){bad=l;break}d.push(m[3]?[m[1],+m[2],+m[3]]:[m[1],+m[2],+m[2]])}
+  if(!n)return say('Give the brand a name.');if(all(S.acat).some(b=>b.n.toLowerCase()==n.toLowerCase()))return say(`${n} is already in this list. Use a different name, such as “${n} India”.`);
+  if(bad)return say(`Could not read “${bad}”. Write it like: M 38-40`);if(d.length<2)return say('Enter at least two sizes.');
+  if(d.some((r,i)=>r[2]<r[1]||(i&&r[1]<=d[i-1][1])))return say('List sizes from smallest to largest.');if(d.some(r=>r[1]*k<45||r[2]*k>200))return say('Those numbers do not look like body measurements in '+(k==1?'cm':'inches')+'.');
+  S.mine.push({n,u:$('bu').value,d:d.every(r=>r[1]==r[2])?d.map(r=>[r[0],r[1]]):d,sex:S.sex,cat:S.acat});S.draft=['','',$('bu').value];$('bn').value=$('bs').value='';say('');S.cat=S.acat;S.q=$('q').value='';go('sizes')};
+$('copy').onclick=async()=>{const t=S.fav.map(n=>`${n}: ${both(n).map(([c,z])=>`${c} ${z}`).join(', ')}`).join('\n');try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied'}catch{$('copy').textContent='Copy blocked'}setTimeout(()=>$('copy').textContent='Copy my sizes',1600)};
+function start(d){
+  try{const o=JSON.parse(localStorage.getItem(KEY));if(o)S={...S,...o}}catch{}if(d&&d.sex)S={...S,...d};
+  ['bn','bs','bu'].forEach((id,i)=>$(id).value=S.draft[i]);S.q='';S.fit={tops:'regular',pants:'regular',...S.fit};S.fav=S.fav.filter(n=>S.mine.some(b=>b.n==n)||Object.values(C).some(x=>x.m.concat(x.w).some(b=>b.n==n)));meas();draw();
+}
+const hot=window.claude?.hot;hot?.snapshot(()=>S);hot?.ready?hot.ready(start):start(hot?.data);
+window.claude?.use?.('sample').then(async x=>{if(x&&(await x.limits()).webSearch){ask=x;if(S.tab=='sizes')sizes()}}).catch(()=>{});
+}
+</script></body></html>
